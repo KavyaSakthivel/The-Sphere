@@ -153,7 +153,8 @@ def membership_offer(full_main, dialog):
     letter_paragraphs = ''.join(f'<p>{x}</p>' for x in re.findall(r'<p>(.*?)</p>', re.search(r'<div class="letter-prose".*?</div>', letter, re.S)[0]))
     signoff = re.search(r'<p class="letter-signoff">(.*?)</p>', letter, re.S)[1]
     pay_url = escape(CONFIG.get('membership_payment_url', '').strip(), quote=True)
-    join_now = f'<a class="mo-button mo-button-solid" href="{pay_url}" target="_blank" rel="noopener noreferrer">Join now <span aria-hidden="true">↗</span></a>'
+    # Joining starts with her details (the form at #hello); payment on Razorpay comes after.
+    join_now = '<a class="mo-button mo-button-solid" href="/membership/#hello">Join now <span aria-hidden="true">↓</span></a>'
     stem = 'sphere-hands-bowls'
     opening = (f'<section class="soft-hero mo-hero" aria-labelledby="opening-title"><img class="mo-hero-photo" src="/assets/{stem}-1920.webp" srcset="/assets/{stem}-640.webp 640w, /assets/{stem}-1200.webp 1200w, /assets/{stem}-1920.webp 1920w" sizes="100vw" alt="Hands resting on singing bowls during a sound session at The Sphere" fetchpriority="high" decoding="async">'
         '<div class="mo-hero-copy"><p class="eyebrow">THE SPHERE / MEMBERSHIP</p><h1 id="opening-title">Your place<br>in the circle.</h1>'
@@ -185,6 +186,25 @@ def membership_offer(full_main, dialog):
     inner = re.sub(r'(<div class="field"><label for="enquiry-note">.*?</div>)(<label class="consent">.*?</button>)',
         r'<div class="mo-last">\1\2</div>', inner, count=1, flags=re.S)
     assert 'class="mo-last"' in inner and 'data-steps' in inner, 'The enquiry form changed shape; update membership_offer'
+    # Joining asks four things first, all required, in the club's own words: name, email, phone and
+    # why she wants to join. The answers are emailed to the club; then she goes on to pay on Razorpay
+    # (site.js shows the way on; without JavaScript FormSubmit redirects straight to the payment page).
+    # Only this page's copy of the form changes; the dialog on the other pages stays as it is.
+    join_fields = [
+        (r'<label for="enquiry-name">.*?</label>', '<label for="enquiry-name">Name</label>'),
+        (r'<label for="enquiry-email">.*?</label>', '<label for="enquiry-email">Email ID</label>'),
+        (r'<label for="enquiry-phone">.*?</label>', '<label for="enquiry-phone">Phone number</label>'),
+        (r'<input id="enquiry-phone" name="WhatsApp" type="tel"', '<input id="enquiry-phone" name="Phone" type="tel" required pattern="[0-9+ \\-]{10,}" title="Please enter your phone number, with at least 10 digits."'),
+        (r'<label for="enquiry-note">.*?</label>', '<label for="enquiry-note">Why do you want to join The Sphere?</label>'),
+        (r'<textarea id="enquiry-note" name="Message"', '<textarea id="enquiry-note" name="Why do you want to join" required'),
+        (r'(<input type="hidden" name="_next" value=")[^"]*', r'\g<1>' + pay_url.replace('\\', '\\\\')),
+        (r'(<input type="hidden" name="_subject" value=")[^"]*', r'\g<1>The Sphere — new member details'),
+        (r'(<button class="button button-dark" type="submit">).*?(</button>)', r'\g<1>Continue to payment <span aria-hidden="true">→</span>\g<2>'),
+    ]
+    for pattern, replacement in join_fields:
+        inner, found = re.subn(pattern, replacement, inner, count=1, flags=re.S)
+        assert found, f'The enquiry form changed shape ({pattern}); update membership_offer'
+    inner = inner.replace('data-sphere-form="enquiry" data-steps', f'data-sphere-form="enquiry" data-steps data-pay-url="{pay_url}"', 1)
     hello = f'<section id="hello" class="mo-hello" aria-labelledby="hello-title"><div class="mo-hello-inner">{inner}</div></section>'
     return opening + statement + offer + joining + note + hello
 

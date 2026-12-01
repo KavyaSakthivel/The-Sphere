@@ -802,3 +802,6 @@ body .circle-photo figcaption{position:static!important;background:none!importan
 #main .mo-hello .dialog-or:before,#main .mo-hello .dialog-or:after{background:#24302a33}
 #main .mo-hello .dialog-instagram{color:var(--s-ink)}
 #main .mo-hello .dialog-small{color:var(--s-text)!important}
+
+/* Membership: the way on to payment after her details are sent. */
+#main .form-success .mo-button{margin-top:24px}

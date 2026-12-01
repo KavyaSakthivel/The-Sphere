@@ -146,9 +146,22 @@ document.querySelectorAll('form[data-sphere-form]').forEach(form => {
     const body = document.createElement('p');
     body.textContent = formCopy[kind].body;
     note.append(heading, body);
+    // On the membership page her details come first and payment second: once they have reached the
+    // club, the page takes her on to Razorpay, with a link in case the move does not happen.
+    const payUrl = form.dataset.payUrl;
+    if (payUrl) {
+      heading.textContent = 'Thank you — your details are with us.';
+      body.textContent = 'Next, the membership fee: ₹10,000 for six months, inclusive of GST. Taking you to Razorpay to pay securely…';
+      const pay = document.createElement('a');
+      pay.className = 'mo-button mo-button-solid';
+      pay.href = payUrl;
+      pay.textContent = 'Continue to payment →';
+      note.append(pay);
+    }
     form.replaceWith(note);
     note.setAttribute('tabindex', '-1');
     note.focus({ preventScroll: true });
+    if (payUrl) setTimeout(() => { window.location.href = payUrl; }, 1500);
   };
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -159,7 +172,9 @@ document.querySelectorAll('form[data-sphere-form]').forEach(form => {
     const email = String(data.get('email') || '').trim();
     const name = String(data.get('Name') || '').trim();
     data.set('_replyto', email);
-    data.set('_subject', kind === 'enquiry'
+    data.set('_subject', form.dataset.payUrl
+      ? `The Sphere — new member details: ${name || email} (going on to pay)`
+      : kind === 'enquiry'
       ? `The Sphere — ${name || email} would like to join`
       : `The Sphere — ${email} joined the inbox`);
     data.delete('_next');
