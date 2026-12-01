@@ -256,7 +256,7 @@ def ticket_action(ev):
   return (f'<form class="event-rzp"><script src="https://checkout.razorpay.com/v1/payment-button.js" '
    f'data-payment_button_id="{a(ev["razorpay_button_id"])}" async></script></form>')
  if ev['mode'] == 'link':
-  return f'<a class="cv-button" href="{a(ev["payment_url"])}"{new_tab(ev)}>Book Your Experience {arrow()}</a>'
+  return f'<a class="cv-button" href="{a(ev["payment_url"])}"{new_tab(ev)}>Reserve Your Spot {arrow()}</a>'
  # Payment not connected yet: the client's own placeholder line, and no button that goes nowhere.
  return '<p class="cv-ticket-small">Ticket booking will open soon.</p>'
 
