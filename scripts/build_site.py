@@ -201,6 +201,18 @@ thanks=re.sub(r'<title>.*?</title>','<title>Thank you | The Sphere</title>',than
 thanks=re.sub(r'<meta property="og:title"[^>]*>','<meta property="og:title" content="Thank you | The Sphere">',thanks,count=1)
 (ROOT/'dist/thank-you').mkdir(parents=True,exist_ok=True)
 (ROOT/'dist/thank-you/index.html').write_text(thanks)
+# Where Razorpay brings a new member back after paying for membership (set as the redirect on the
+# membership payment page). It only says thank you: whether she paid is checked in Razorpay, never here.
+welcome=thanks.replace(re.search(r'<main id="main">.*?</main>',thanks,re.S)[0],
+ '<main id="main"><section class="thank-you section-pad"><p class="eyebrow">THE SPHERE / MEMBERSHIP</p>'
+ '<h1>Thank you for<br><em>joining The Sphere.</em></h1>'
+ '<p>You are now part of The Sphere. Venue and gathering details are shared with members privately.</p>'
+ '<a class="button button-dark" href="/">Back to The Sphere <span aria-hidden="true">&#8599;</span></a>'
+ '</section></main>',1)
+welcome=welcome.replace('<title>Thank you | The Sphere</title>','<title>Welcome to The Sphere</title>',1)
+welcome=welcome.replace('<meta property="og:title" content="Thank you | The Sphere">','<meta property="og:title" content="Welcome to The Sphere">',1)
+(ROOT/'dist/membership/welcome').mkdir(parents=True,exist_ok=True)
+(ROOT/'dist/membership/welcome/index.html').write_text(welcome)
 # Keep links from the interim four-page version working.
 for route,target in [('experience','experiences'),('circle','invitation'),('journal','journal')]:
  (ROOT/'dist'/route/'index.html').write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=/#{target}"><title>The Sphere</title><meta name="robots" content="noindex,follow"></head><body><a href="/#{target}">Enter The Sphere</a></body></html>')
