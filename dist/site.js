@@ -181,8 +181,9 @@ document.querySelectorAll('form[data-sphere-form]').forEach(form => {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!form.reportValidity()) return;
-    // A bot that fills the hidden field gets the same reassurance and no delivery.
-    if (form.querySelector('[name="_honey"]').value) { succeed(); return; }
+    // A bot that ticks the hidden box gets the same reassurance and no delivery. (It is a checkbox because
+    // browser autofill can fill a hidden text field, which used to stop real enquiries from sending.)
+    if (form.querySelector('[name="_honey"]')?.checked) { succeed(); return; }
     const data = new FormData(form);
     const email = String(data.get('email') || '').trim();
     const name = String(data.get('Name') || '').trim();

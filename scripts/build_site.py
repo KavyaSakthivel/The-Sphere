@@ -56,7 +56,9 @@ def hidden(kind,autoresponse):
   f'<input type="hidden" name="_next" value="{attr(url("/thank-you/"))}">'
   f'<input type="hidden" name="_autoresponse" value="{attr(autoresponse)}">'
   f'<input type="hidden" name="Came from" value="The Sphere website — {escape(kind)}">'
-  '<input class="sphere-honey" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">')
+  # A checkbox, not a text box: browser autofill never ticks a box, but it can fill a hidden text field,
+  # which made real enquiries look like bots and quietly go unsent.
+  '<input class="sphere-honey" type="checkbox" name="_honey" value="1" tabindex="-1" autocomplete="off" aria-hidden="true">')
 enquiry_form=(f'<form class="sphere-form" data-sphere-form="enquiry" action="{attr(ENDPOINT)}" method="POST" novalidate>'
  +hidden('membership enquiry',AUTORESPONSE)+
  '<div class="field"><label for="enquiry-name">Your name</label>'
