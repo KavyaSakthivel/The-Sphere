@@ -805,3 +805,15 @@ body .circle-photo figcaption{position:static!important;background:none!importan
 
 /* Membership: the way on to payment after her details are sent. */
 #main .form-success .mo-button{margin-top:24px}
+
+/* Membership: the joining form opens in a pop-up on the page instead of sending her down to it. */
+#main .mo-hello-cta{margin:36px 0 0!important}
+#main dialog.join-dialog{width:min(720px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:clamp(56px,7vw,80px) clamp(24px,6vw,64px) clamp(36px,5vw,56px);border:0;border-radius:0;background:var(--s-stone);color:var(--s-ink);overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 100px #0005}
+#main dialog.join-dialog::backdrop{background:#18291fcc;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#main dialog.join-dialog .mo-hello-inner{max-width:none}
+#main dialog.join-dialog .dialog-close{position:absolute;top:12px;right:12px;width:48px;height:48px;padding:0;border:0;background:none;color:var(--s-ink);font-size:32px;line-height:1;cursor:pointer}
+#main dialog.join-dialog .dialog-close:focus-visible{outline:2px solid var(--s-clay);outline-offset:-4px}
+#main dialog.join-dialog h2{font-size:clamp(36px,5vw,56px)!important}
+#main dialog.join-dialog .mo-form{margin-top:clamp(28px,4vw,40px)}
+#main dialog.join-dialog .mo-form.is-stepped{min-height:300px}
+#main dialog.join-dialog .mo-form.is-stepped .field>label{font-size:clamp(28px,4vw,44px)!important}

@@ -42,6 +42,21 @@ document.querySelectorAll('[data-invitation]').forEach(trigger => {
   });
 });
 invitationDialog?.addEventListener('close', () => invitationTrigger?.focus({ preventScroll: true }));
+// Membership: Join now opens the details form in a pop-up on the same page. Without the pop-up
+// (no JavaScript, or an old browser) the link still goes to the payment page.
+const joinDialog = document.querySelector('#join-dialog');
+let joinTrigger;
+document.querySelectorAll('[data-join]').forEach(trigger => {
+  trigger.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!joinDialog || typeof joinDialog.showModal !== 'function') return;
+    event.preventDefault();
+    joinTrigger = trigger;
+    joinDialog.showModal();
+    joinDialog.querySelector('.mo-form .is-current :is(input, textarea)')?.focus({ preventScroll: true });
+  });
+});
+joinDialog?.addEventListener('close', () => joinTrigger?.focus({ preventScroll: true }));
 const entries = JSON.parse(document.querySelector('#journal-data')?.textContent || '[]');
 let articleTrigger;
 document.querySelector('#article-dialog')?.addEventListener('close', () => articleTrigger?.focus({ preventScroll: true }));

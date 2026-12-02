@@ -153,8 +153,9 @@ def membership_offer(full_main, dialog):
     letter_paragraphs = ''.join(f'<p>{x}</p>' for x in re.findall(r'<p>(.*?)</p>', re.search(r'<div class="letter-prose".*?</div>', letter, re.S)[0]))
     signoff = re.search(r'<p class="letter-signoff">(.*?)</p>', letter, re.S)[1]
     pay_url = escape(CONFIG.get('membership_payment_url', '').strip(), quote=True)
-    # Joining starts with her details (the form at #hello); payment on Razorpay comes after.
-    join_now = '<a class="mo-button mo-button-solid" href="/membership/#hello">Join now <span aria-hidden="true">↓</span></a>'
+    # Joining starts with her details in a pop-up on this page (#join-dialog); payment on Razorpay comes after.
+    # Without JavaScript the link still leads to the payment page.
+    join_now = f'<a class="mo-button mo-button-solid" href="{pay_url}" data-join aria-haspopup="dialog">Join now <span aria-hidden="true">→</span></a>'
     stem = 'sphere-hands-bowls'
     opening = (f'<section class="soft-hero mo-hero" aria-labelledby="opening-title"><img class="mo-hero-photo" src="/assets/{stem}-1920.webp" srcset="/assets/{stem}-640.webp 640w, /assets/{stem}-1200.webp 1200w, /assets/{stem}-1920.webp 1920w" sizes="100vw" alt="Hands resting on singing bowls during a sound session at The Sphere" fetchpriority="high" decoding="async">'
         '<div class="mo-hero-copy"><p class="eyebrow">THE SPHERE / MEMBERSHIP</p><h1 id="opening-title">Your place<br>in the circle.</h1>'
@@ -205,7 +206,16 @@ def membership_offer(full_main, dialog):
         inner, found = re.subn(pattern, replacement, inner, count=1, flags=re.S)
         assert found, f'The enquiry form changed shape ({pattern}); update membership_offer'
     inner = inner.replace('data-sphere-form="enquiry" data-steps', f'data-sphere-form="enquiry" data-steps data-pay-url="{pay_url}"', 1)
-    hello = f'<section id="hello" class="mo-hello" aria-labelledby="hello-title"><div class="mo-hello-inner">{inner}</div></section>'
+    # The form lives in a pop-up, so joining never sends her somewhere else on the page. The closing
+    # section keeps its words and opens the same pop-up. The dialog sits inside #main so the form keeps its styles.
+    intro_end = inner.index('<form ')
+    hello_words = inner[:intro_end]
+    dialog_inner = inner.replace('<h2 id="hello-title">', '<h2 id="join-title">', 1)
+    join_dialog = ('<dialog id="join-dialog" class="join-dialog" aria-labelledby="join-title">'
+        '<button type="button" class="dialog-close" aria-label="Close">×</button>'
+        f'<div class="mo-hello-inner">{dialog_inner}</div></dialog>')
+    hello = (f'<section id="hello" class="mo-hello" aria-labelledby="hello-title"><div class="mo-hello-inner">{hello_words}'
+        f'<p class="mo-hello-cta">{join_now}</p></div>{join_dialog}</section>')
     return opening + statement + offer + joining + note + hello
 
 
