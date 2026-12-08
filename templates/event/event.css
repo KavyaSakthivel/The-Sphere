@@ -261,7 +261,7 @@ body.is-past [data-book],body.is-past .event-bar{display:none!important}
 :root body.event-page .carnival .cv-artists .eyebrow{color:#f6c27a}
 :root body.event-page .carnival .cv-artists h2{color:var(--s-ivory)!important;margin:14px 0 0}
 :root body.event-page .carnival .cv-artists-line{justify-self:end;max-width:420px;margin:0;font-family:var(--serif);font-style:italic;font-size:clamp(24px,2.2vw,30px)!important;line-height:1.35!important;color:#f3d9c4!important}
-.cv-artists-grid{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3vw,48px);align-items:start}
+.cv-artists-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px);align-items:start}
 .cv-artist:nth-child(2){margin-top:clamp(0px,6vw,96px)}
 .cv-artist{scroll-margin-top:130px}
 .cv-artist-media{position:relative;margin:0;aspect-ratio:4/5;overflow:hidden;background:#2a1d17;isolation:isolate}
@@ -294,6 +294,16 @@ body.is-past [data-book],body.is-past .event-bar{display:none!important}
 .cv-artists a:focus-visible,.event-featuring a:focus-visible{outline:2px solid #f6c27a;outline-offset:4px}
 @keyframes cv-glow{from{opacity:.55;transform:scaleY(.94)}to{opacity:1;transform:scaleY(1.06)}}
 @media(prefers-reduced-motion:reduce){.cv-artist-media:after{animation:none!important}}
+/* Three artists: three columns on wide screens, with smaller names so they fit a narrower card. */
+@media(min-width:1101px){
+ :root body.event-page .carnival .cv-artist h3{font-size:clamp(40px,3.4vw,56px)!important}
+}
+/* Tablets: two side by side, and the third laid out across the full width, photo beside its text. */
+@media(min-width:801px) and (max-width:1100px){
+ .cv-artists-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cv-artist:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3vw,48px);align-items:start}
+ .cv-artist:nth-child(3) .cv-artist-body{padding-top:0}
+}
 @media(max-width:800px){
  .cv-artists-head{grid-template-columns:1fr}
  :root body.event-page .carnival .cv-artists-line{justify-self:start}

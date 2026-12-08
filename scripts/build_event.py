@@ -172,11 +172,17 @@ CARNIVAL = ('Where wellness<br>meets celebration.',
 ARC = [('Come to pause.', 'STILLNESS'), ('Stay to connect.', 'COMMUNITY'), ('Leave with a little more lightness.', 'RENEWAL')]
 # The programme on the club's December 2026 poster.
 CHIPS = ['YOGA &amp; BREATHWORK', 'SOUND HEALING', 'TRIBAL FUSION DANCE', 'CACAO CEREMONY', 'ECSTATIC DANCE', 'DINNER']
-# The two artists, as the club's team described them in chat (24 November 2026). Their own descriptions and
+# The artists, in programme order. Alena and Deepa as the club's team described them in chat (24 November 2026);
+# Sakina's description and portrait sent by the club on 8 December 2026 (her portrait is Sakena.jpeg, cropped to 4:5). Their own descriptions and
 # photographs (supplied by the client, 24 Nov 2026) are dist/assets/artists/<id>.jpg (1200 x 1500, 4:5) and <id>-600.jpg;
 # a missing photo falls back to the motif. 'bio' is the club's own description, one string per paragraph, word for word (sent by the club, 26 November 2026). Never use pictures taken from Instagram without permission.
 # 'sessions' reuse the poster's own lines for those programme items.
 PERFORMERS = [
+ {'id': 'sakina', 'name': 'Sakina', 'craft': 'Yoga &amp; breathwork', 'motif': 'yoga',
+  'instagram': 'saksyoga',
+  'bio': ('Sakina, known as @saksyoga, is a yoga and fitness instructor whose practice encompasses Hatha, Ashtanga, Yin Yoga, Pilates, Face Yoga, Meditation, and Prenatal & Postnatal Yoga.', 'With a holistic approach to well-being, she blends mindful movement and conscious breathing to nurture strength, flexibility and inner harmony.', 'At The Sphere Women\u2019s Wellness Carnival, Sakina will guide an immersive Yoga & Breathwork session, inviting women to release tension, restore balance and reconnect with themselves.'),
+  'alt': 'Sakina standing in a red sleeveless dress beside a stone column',
+  'sessions': [('Yoga &amp; Breathwork', 'A mindful practice to ground, energize and center.')]},
  {'id': 'alena-gukina', 'name': 'Alena Gukina', 'craft': 'Tribal fusion dance with fire', 'motif': 'flame',
   'instagram': 'lena_gukina',
   'bio': ('Alena Gukina is a tribal fusion dancer and fire performer who brings together expressive movement, captivating rhythms and the mesmerising art of fire. Her performances celebrate feminine energy, strength, freedom and artistic expression, creating a powerful visual and sensory experience.', 'At The Sphere Wellness Carnival, Lena will take the audience on a captivating journey through tribal fusion dance and fire artistry, celebrating the beauty of movement, the power of self-expression and the untamed spirit within every woman.'),
@@ -213,7 +219,7 @@ OWNER = 'THE SPHERE WELLNESS FOUNDATION'
 # names the instructor the club has since confirmed. The last field links an item to its artist.
 PROGRAMME = [
  ('lotus', 'Inauguration &amp; Foundation', 'Opening the space with a shared intention.', None),
- ('yoga', 'Yoga &amp; Breathwork', 'A mindful practice to ground, energize and center.', None),
+ ('yoga', 'Yoga &amp; Breathwork', 'A mindful practice to ground, energize and center.', 'sakina'),
  ('bowl', 'Sound Healing', 'A restorative journey through sound.', None),
  ('speech', 'Wellness Speech', 'A conversation on mental wellbeing.', None),
  ('tribal', 'Tribal Fusion Dance', 'A guided expression workshop.', 'alena-gukina'),
@@ -303,17 +309,19 @@ def artist_photo(person):
  return f"/assets/artists/{person['id']}.jpg" if path.exists() else ''
 
 
-def artist_names(): return ' &amp; '.join(p['name'] for p in PERFORMERS)
+def artist_names():
+ names = [p['name'] for p in PERFORMERS]
+ return ' &amp; '.join(names) if len(names) < 3 else ', '.join(names[:-1])+' &amp; '+names[-1]
 
 
 def artists(ev):
- """The two artists, near the top of the page. Until the club sends approved portraits, each card carries a
+ """The artists, near the top of the page. Until the club sends approved portraits, each card carries a
  quiet motif (an ember glow for the fire dance, a warm cacao tone) instead of a photograph."""
  book, cards = book_href(ev), []
  for n, person in enumerate(PERFORMERS, 1):
   photo = artist_photo(person)
   small = photo.replace('.jpg', '-600.jpg')
-  media = (f'<img src="{photo}" srcset="{small} 600w, {photo} 1200w" sizes="(max-width: 800px) 88vw, 44vw" '
+  media = (f'<img src="{photo}" srcset="{small} 600w, {photo} 1200w" sizes="(max-width: 800px) 88vw, (max-width: 1100px) 44vw, 29vw" '
    f'alt="{a(person.get("alt") or person["name"])}" width="1200" height="1500" loading="lazy" decoding="async">' if photo
    else f'<span class="cv-artist-motif" aria-hidden="true">{icon(person["motif"])}</span>')
   sessions = ''.join(f'<li><h4>{t}</h4><p>{d}</p></li>' for t, d in person['sessions'])
@@ -551,7 +559,7 @@ def assemble(home, ev, path, title, body):
  head = re.sub(r'<meta name="description"[^>]*>', f'<meta name="description" content="{a(ev["description"])}">', head, count=1)
  head = head.replace('width=device-width,initial-scale=1', 'width=device-width,initial-scale=1,viewport-fit=cover')
  head = re.sub(r'<meta name="theme-color"[^>]*>', '<meta name="theme-color" content="#24302a">', head, count=1)
- head = head.replace('</script>', '</script>\n  <link rel="stylesheet" href="/'+ev['slug']+'/event.css?v=6">\n  <script src="/'+ev['slug']+'/event.js?v=7" defer></script>', 1)
+ head = head.replace('</script>', '</script>\n  <link rel="stylesheet" href="/'+ev['slug']+'/event.css?v=7">\n  <script src="/'+ev['slug']+'/event.js?v=7" defer></script>', 1)
  shell = re.search(r'<a class="skip".*?<main id="main">', home, re.S)[0].removesuffix('<main id="main">')
  # On the event page the header's call to action is the ticket itself.
  shell = shell.replace(f'href="{ev["path"]}" data-event-until', f'href="{ev["path"]}" aria-current="page" data-event-until')
@@ -600,7 +608,7 @@ def booked_page(home, ev):
  title = f"{c['title']} | {ev['name']}"
  head = re.sub(r'<title>.*?</title>', '<title>'+escape(title)+'</title>', head, count=1)
  head = re.sub(r'<meta name="description"[^>]*>', f'<meta name="description" content="{a(ev["name"])}">', head, count=1)
- head = head.replace('</script>', '</script>\n  <link rel="stylesheet" href="/'+ev['slug']+'/event.css?v=6">\n  <script src="/'+ev['slug']+'/booked.js?v=1" defer></script>', 1)
+ head = head.replace('</script>', '</script>\n  <link rel="stylesheet" href="/'+ev['slug']+'/event.css?v=7">\n  <script src="/'+ev['slug']+'/booked.js?v=1" defer></script>', 1)
  meta = '\n  <meta name="robots" content="noindex,nofollow">\n  <meta name="referrer" content="no-referrer">\n'
  shell = re.search(r'<a class="skip".*?<main id="main">', home, re.S)[0].removesuffix('<main id="main">')
  footer = re.search(r'<footer>.*?</footer>', home, re.S)[0]
