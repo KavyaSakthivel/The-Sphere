@@ -608,7 +608,7 @@ def booked_page(home, ev):
  title = f"{c['title']} | {ev['name']}"
  head = re.sub(r'<title>.*?</title>', '<title>'+escape(title)+'</title>', head, count=1)
  head = re.sub(r'<meta name="description"[^>]*>', f'<meta name="description" content="{a(ev["name"])}">', head, count=1)
- head = head.replace('</script>', '</script>\n  <link rel="stylesheet" href="/'+ev['slug']+'/event.css?v=7">\n  <script src="/'+ev['slug']+'/booked.js?v=1" defer></script>', 1)
+ head = head.replace('</script>', '</script>\n  <link rel="stylesheet" href="/'+ev['slug']+'/event.css?v=7">\n  <script src="/'+ev['slug']+'/booked.js?v=2" defer></script>', 1)
  meta = '\n  <meta name="robots" content="noindex,nofollow">\n  <meta name="referrer" content="no-referrer">\n'
  shell = re.search(r'<a class="skip".*?<main id="main">', home, re.S)[0].removesuffix('<main id="main">')
  footer = re.search(r'<footer>.*?</footer>', home, re.S)[0]

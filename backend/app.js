@@ -239,17 +239,23 @@ function createApi({ config, store, razorpay, meta, now = () => Date.now(), log 
   // agreed to share it with Meta, so it knows whether to send the browser Purchase. Read-only: arriving on
   // the page proves nothing, so only the signed webhook ever marks a booking paid. Both ids must match the
   // stored booking, and both are unguessable.
+  //
+  // A guest returning from the club's Payment Page brings only Razorpay's payment id (?payment=pay_...). Her
+  // booking is PP-<payment id>, created by the signed payment.captured / order.paid webhook, never by this
+  // request. Until that webhook has arrived the answer is 'pending', so the page keeps asking for a while.
   async function confirmation(req, res) {
     const q = new URL(req.url, 'http://x').searchParams;
-    const id = q.get('booking') || '', link = q.get('link') || '';
-    if (!BOOKING_ID.test(id) || !LINK_ID.test(link)) throw new HttpError(400, 'invalid_request');
+    const payment = q.get('payment') || '';
+    const id = payment ? `PP-${payment}` : q.get('booking') || '', link = q.get('link') || '';
+    if (payment ? !PAYMENT_ID.test(payment) : !BOOKING_ID.test(id) || !LINK_ID.test(link)) throw new HttpError(400, 'invalid_request');
     if (!confirmLimiter(clientIp(req, config.trustProxy) || 'unknown', now())) throw new HttpError(429, 'too_many_requests');
     const booking = await store.getBooking(id);
-    if (!booking || booking.paymentLinkId !== link) throw new HttpError(404, 'not_found');
+    if (payment && !booking) return sendJson(res, 200, { status: 'pending' });
+    if (!booking || (!payment && booking.paymentLinkId !== link)) throw new HttpError(404, 'not_found');
     const status = booking.status === 'paid' ? 'paid' : ['created', 'review'].includes(booking.status) ? 'pending' : 'closed';
     sendJson(res, 200, status === 'paid'
       ? { status, bookingId: booking.id, quantity: booking.quantity, value: booking.amountPaise / 100, unitPrice: booking.unitPricePaise / 100,
-        currency: 'INR', consent: booking.consent, itemId: event.itemId, eventId: `purchase.${booking.id}`,
+        currency: 'INR', consent: !!booking.consent, itemId: event.itemId, eventId: `purchase.${booking.id}`,
         // In Meta test mode the server's Purchase goes to Test Events; the browser pixel has no such switch,
         // so the page sends nothing rather than put a test sale in the client's real reports.
         metaTest: !!config.meta.testEventCode }

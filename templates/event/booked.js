@@ -1,18 +1,23 @@
-// The page Razorpay returns a guest to after paying for a website booking (/<slug>/booked/).
-// Razorpay adds the payment link id and our booking reference to the address. The page asks the server
+// The page Razorpay returns a guest to after paying (/<slug>/booked/). For a website booking Razorpay adds
+// the payment link id and our booking reference to the address; from the club's Payment Page, only the
+// payment id (razorpay_payment_id), whose booking is PP-<payment id>. The page asks the server
 // whether that booking is paid; it never decides that itself, because anyone can open this address.
 // Only a paid booking whose guest agreed to share it with Meta sends the browser Purchase, with the same
 // event id the server uses, so Meta counts the sale once. Arriving without those details (the shared
-// payment page, a bookmark) shows a plain thank-you and sends nothing.
+// payment link, a bookmark) shows a plain thank-you and sends nothing.
 (() => {
   const root = document.querySelector('[data-booked]');
   if (!root) return;
   const params = new URLSearchParams(location.search);
   const id = params.get('razorpay_payment_link_reference_id') || '';
   const link = params.get('razorpay_payment_link_id') || '';
+  const payment = params.get('razorpay_payment_id') || '';
   // Keep the payment details out of the address bar, history and anything the guest shares.
   if (location.search) history.replaceState(null, '', location.pathname);
-  if (!/^SPH-\d{6}-[2-9A-Z]{10}$/.test(id) || !/^plink_[A-Za-z0-9]{6,40}$/.test(link)) return; // plain thank-you
+  const website = /^SPH-\d{6}-[2-9A-Z]{10}$/.test(id) && /^plink_[A-Za-z0-9]{6,40}$/.test(link);
+  const page = !website && /^pay_[A-Za-z0-9]{6,40}$/.test(payment);
+  if (!website && !page) return; // plain thank-you
+  const query = website ? `booking=${encodeURIComponent(id)}&link=${encodeURIComponent(link)}` : `payment=${encodeURIComponent(payment)}`;
 
   const show = state => { root.dataset.state = state; };
   const field = (name, value) => { const el = root.querySelector(`[data-field="${name}"]`); if (el) el.textContent = value; };
@@ -37,7 +42,7 @@
   (async () => {
     for (let i = 0; i < ATTEMPTS; i++) {
       try {
-        const res = await fetch(`/api/bookings/confirmation?booking=${encodeURIComponent(id)}&link=${encodeURIComponent(link)}`,
+        const res = await fetch(`/api/bookings/confirmation?${query}`,
           { credentials: 'same-origin', cache: 'no-store' });
         if (res.status === 404 || res.status === 400) { show('thanks'); return; }
         const data = res.ok ? await res.json() : null;

@@ -741,6 +741,34 @@ test('payment page: with a tick-box field, only guests who tick it are sent', as
   } finally { await t.close(); }
 });
 
+test('confirmation: a guest back from the Payment Page is confirmed by payment id, only after the webhook', async () => {
+  const t = pageSetup({ metaSharing: 'off', consentField: 'share_with_meta' }); await t.listen();
+  const ask = async payment => {
+    const res = await fetch(`${t.base}/api/bookings/confirmation?payment=${encodeURIComponent(payment)}`);
+    return { status: res.status, body: await res.json() };
+  };
+  try {
+    // Before Razorpay's webhook: pending, so the page keeps asking; and asking records nothing.
+    assert.deepEqual((await ask('pay_Ticked00000001')).body, { status: 'pending' });
+    assert.equal(await t.store.getBooking('PP-pay_Ticked00000001'), null);
+
+    await webhook(t, pageEvent({ id: 'pay_Ticked00000001', notes: { share_with_meta: 'Yes' } }));
+    await webhook(t, pageEvent({ id: 'pay_SaidNo00000001', notes: { share_with_meta: 'No' } }));
+    const yes = await ask('pay_Ticked00000001');
+    assert.equal(yes.status, 200);
+    assert.deepEqual(yes.body, { status: 'paid', bookingId: 'PP-pay_Ticked00000001', quantity: 3, value: 8697, unitPrice: 2899,
+      currency: 'INR', consent: true, itemId: t.config.event.itemId, eventId: 'purchase.PP-pay_Ticked00000001', metaTest: true });
+    await settle(); await t.api.sweep({ ignoreBackoff: true });
+    // The browser Purchase carries the same event id as the server's, so Meta keeps one.
+    assert.equal(t.metaCalls[0].body.data[0].event_id, yes.body.eventId);
+
+    assert.equal((await ask('pay_SaidNo00000001')).body.consent, false, 'a guest who said No sends nothing');
+    for (const bad of ['pay_', 'pay_x', 'plink_abcdef123', "pay_Ticked00000001'", 'PP-pay_Ticked00000001']) {
+      assert.equal((await ask(bad)).status, 400, bad);
+    }
+  } finally { await t.close(); }
+});
+
 test('payment page: other payments are ignored, and the log shows field names but no personal details', async () => {
   const t = pageSetup({ metaSharing: 'notice' }); await t.listen();
   try {
