@@ -769,6 +769,63 @@ test('confirmation: a guest back from the Payment Page is confirmed by payment i
   } finally { await t.close(); }
 });
 
+test('backfill: preview changes nothing; --send records missed Payment Page sales and sends only Yes ones, once', async () => {
+  const { backfillPagePayments } = require('../backfill');
+  const { FileStore } = require('../store');
+  const t = pageSetup({ metaSharing: 'off', consentField: 'share_with_meta' }); await t.listen();
+  try {
+    // A sale the webhook did report and send: the backfill must not send it again.
+    await webhook(t, pageEvent({ id: 'pay_BfSent00000001', notes: { share_with_meta: 'Yes' } }));
+    await settle(); await t.api.sweep({ ignoreBackoff: true });
+    assert.equal(t.metaCalls.length, 1);
+
+    const day = 24 * 3600;
+    const sale = (id, answer, { ageDays = 1, page = true, status = 'captured' } = {}) => {
+      const e = pageEvent({ id, status, notes: { share_with_meta: answer } });
+      const payment = e.payload.payment.entity;
+      payment.created_at = Math.floor(NOW / 1000) - ageDays * day;
+      payment.order_id = `order_${id}`;
+      return { payment, order: { id: payment.order_id, entity: 'order', amount: payment.amount, status: 'paid', notes: page ? { payment_page_id: PAGE } : { source: 'whatsapp' } } };
+    };
+    const sales = [
+      sale('pay_BfYes000000001', 'Yes'), sale('pay_BfNo0000000001', 'No'), sale('pay_BfOther0000001', 'Yes', { page: false }),
+      sale('pay_BfOld000000001', 'Yes', { ageDays: 8 }), sale('pay_BfFailed000001', 'Yes', { status: 'failed' }),
+      { payment: { ...sale('pay_BfSent00000001', 'Yes').payment }, order: sale('pay_BfSent00000001', 'Yes').order },
+    ];
+    const asked = [];
+    const razorpay = {
+      async listPayments({ from, to }) { asked.push({ from, to }); return sales.map(x => x.payment).filter(p => p.created_at >= from && p.created_at <= to); },
+      async fetchOrder(id) { return sales.find(x => x.order.id === id).order; },
+    };
+
+    // Preview: same checks on a throwaway store, nothing recorded, nothing sent.
+    const preview = createApi({ config: t.config, store: new FileStore(null), razorpay, now: () => NOW, log: () => {},
+      meta: { configured: () => true, send: async ev => ({ eventsReceived: ev.length }) } });
+    const p = await backfillPagePayments({ razorpay, api: preview, store: t.store, now: NOW });
+    assert.equal(asked[0].to - asked[0].from < 7 * day, true, 'only what Meta still accepts');
+    const byId = Object.fromEntries(p.rows.map(r => [r.payment, r]));
+    assert.deepEqual(Object.keys(byId).sort(), ['pay_BfNo0000000001', 'pay_BfOther0000001', 'pay_BfSent00000001', 'pay_BfYes000000001']);
+    assert.equal(byId.pay_BfYes000000001.meta, 'sent');
+    assert.equal(byId.pay_BfNo0000000001.meta, 'skipped');
+    assert.equal(byId.pay_BfOther0000001.outcome, 'not_payment_page');
+    assert.equal(byId.pay_BfSent00000001.outcome, 'already_sent');
+    assert.equal(t.metaCalls.length, 1, 'preview sent nothing');
+    assert.equal(await t.store.getBooking('PP-pay_BfYes000000001'), null, 'preview recorded nothing');
+    assert.ok(!JSON.stringify(p).match(/asha|example\.com|9843/i), 'no personal details in the output');
+
+    // --send: recorded, and only the Yes sale goes to Meta, with the usual event id.
+    await backfillPagePayments({ razorpay, api: t.api, store: t.store, now: NOW });
+    assert.equal(t.metaCalls.length, 2);
+    assert.equal(t.metaCalls[1].body.data[0].event_id, 'purchase.PP-pay_BfYes000000001');
+    assert.equal((await t.store.getBooking('PP-pay_BfNo0000000001')).metaStatus, 'skipped');
+
+    // Running it again sends nothing more.
+    const again = await backfillPagePayments({ razorpay, api: t.api, store: t.store, now: NOW });
+    assert.equal(t.metaCalls.length, 2);
+    assert.equal(again.rows.find(r => r.payment === 'pay_BfYes000000001').outcome, 'already_sent');
+  } finally { await t.close(); }
+});
+
 test('payment page: other payments are ignored, and the log shows field names but no personal details', async () => {
   const t = pageSetup({ metaSharing: 'notice' }); await t.listen();
   try {

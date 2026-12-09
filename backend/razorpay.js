@@ -66,6 +66,19 @@ function createRazorpay({ keyId, keySecret, apiBase }, fetchImpl = fetch) {
       return Array.isArray(res?.payment_links) ? res.payment_links : [];
     },
     fetchPayment(id) { return call('GET', `/payments/${encodeURIComponent(id)}`); },
+    // https://razorpay.com/docs/api/orders/fetch-with-id/
+    fetchOrder(id) { return call('GET', `/orders/${encodeURIComponent(id)}`); },
+    // https://razorpay.com/docs/api/payments/fetch-all-payments/ : every payment between two times (Unix
+    // seconds), newest first, 100 a page.
+    async listPayments({ from, to }) {
+      const all = [];
+      for (let skip = 0; ; skip += 100) {
+        const res = await call('GET', `/payments?from=${Math.floor(from)}&to=${Math.floor(to)}&count=100&skip=${skip}`);
+        const items = Array.isArray(res?.items) ? res.items : [];
+        all.push(...items);
+        if (items.length < 100 || skip >= 5000) return all;
+      }
+    },
   };
 }
 

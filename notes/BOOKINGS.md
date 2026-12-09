@@ -86,6 +86,24 @@ guest pays on the Payment Page ──payment.captured / order.paid (signed)─�
 5. After the first sale: the log shows `booking_paid` with `source: payment_page`, then `meta_purchase_sent`,
    and Events Manager shows the Purchase.
 
+### Thank-you page and catching up on missed sales (10 December 2026)
+
+- **Thank-you page.** A guest returning from the Payment Page brings Razorpay's payment id
+  (`razorpay_payment_id`, assumed: Razorpay does not document the Payment Page redirect). `booked.js` asks
+  `GET /api/bookings/confirmation?payment=pay_…`, which answers from the `PP-` booking the webhook made
+  (`pending` until it exists), and fires the browser Purchase for Yes guests with the server's event id.
+- **Missed sales: `npm run bookings -- backfill-page`.** Run on Hostinger, where the environment variables
+  are set. It asks Razorpay's API for the payments of the last 7 days (less an hour: Meta refuses older
+  website events) and puts each through the webhook's own checks, then the usual Meta delivery: Yes guests
+  only, one Purchase per sale, already-sent sales left alone.
+  1. Run it as it is first. This is a **preview**: nothing is recorded or sent. It lists each payment id with
+     its outcome (`paid`, `not_payment_page`, `already_sent`, …) and what Meta would get (`sent` = would be
+     sent, `skipped` = the guest did not answer Yes). No names, emails or phone numbers are printed.
+  2. If Carnival payments show `not_payment_page`, the page id is not where `mentions()` looks: the log line
+     lists the field names Razorpay used. Fix that before sending (the live webhook has the same problem).
+  3. Then `npm run bookings -- backfill-page --send`. Running it twice sends nothing twice.
+  Sales older than 7 days cannot be sent this way.
+
 ## Naveen's requirements, and where each one is met
 
 | Requirement | Where |

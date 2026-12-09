@@ -4,11 +4,16 @@
 //   npm run bookings -- stats       website bookings, tickets paid, and Meta delivery states
 //   npm run bookings -- reconcile   ask Razorpay about unpaid links, in case a webhook never arrived
 //   npm run bookings -- retry       send any Purchase still waiting (resets failed or abandoned ones)
+//   npm run bookings -- backfill-page          preview: Payment Page sales of the last 7 days the server
+//                                              missed, and which would go to Meta. Changes nothing.
+//   npm run bookings -- backfill-page --send   record those sales and send the Yes ones to Meta
 const { loadConfig, problems } = require('./config');
 const { createStore } = require('./store');
 const { createRazorpay } = require('./razorpay');
 const { createMeta } = require('./meta');
 const { createApi } = require('./app');
+const { FileStore } = require('./store');
+const { backfillPagePayments } = require('./backfill');
 
 async function main(command) {
   const config = loadConfig();
@@ -44,8 +49,23 @@ async function main(command) {
       for (const u of await store.listUnfinishedMeta(Date.now())) await store.finishMeta(u.id, { status: 'failed', error: 'manual retry' });
       if (store.resetMetaAttempts) await store.resetMetaAttempts();
       console.log(JSON.stringify(await api.sweep({ ignoreBackoff: true })));
+    } else if (command === 'backfill-page') {
+      if (!config.event?.paymentPage) throw new Error('data/event.json has no payment_page with a razorpay_page_id');
+      // Without the live database every sale would look new, and ones already sent to Meta could be sent again.
+      if (!config.db && !config.dataDirExplicit) throw new Error('no booking database in this shell (DB_HOST etc. not set): run where the app\'s environment variables are set');
+      const send = process.argv.includes('--send');
+      if (send && !config.meta.accessToken) throw new Error('META_ACCESS_TOKEN is not set: nothing could be sent to Meta');
+      let target = api;
+      if (!send) {
+        // Preview: the same checks and Meta delivery, on a throwaway store, with a stand-in that sends nothing.
+        const scratch = new FileStore(null);
+        const wouldSend = { configured: () => true, send: async events => ({ eventsReceived: events.length, fbtraceId: 'preview' }) };
+        target = createApi({ config, store: scratch, razorpay, meta: wouldSend, log: (l, m, f) => console.log(l, m, JSON.stringify(f)) });
+      }
+      const result = await backfillPagePayments({ razorpay, api: target, store, log: (l, m, f) => console.log(l, m, JSON.stringify(f)) });
+      console.log(JSON.stringify({ mode: send ? 'send' : "preview: nothing recorded or sent; meta 'sent' means it would be sent. Add --send to do it", ...result }, null, 2));
     } else {
-      console.log('Commands: check | stats | reconcile | retry');
+      console.log('Commands: check | stats | reconcile | retry | backfill-page [--send]');
       process.exitCode = 1;
     }
   } finally { await store.close(); }
