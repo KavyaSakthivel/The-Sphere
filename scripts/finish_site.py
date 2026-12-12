@@ -95,10 +95,6 @@ def build():
   # The enquiry dialog has no button that opens it (the enquiry form lives on the Membership page), so it
   # is not shipped on other pages.
   s=re.sub(r'<dialog id="invitation-dialog".*?</dialog>','',s,flags=re.S)
-  # The event page has one purchase: the ticket. Its header does not also offer the membership.
-  if where=='carnival':
-   s=re.sub(r'<a class="header-invite"[^>]*>.*?</a>','',s,count=1,flags=re.S)
-   s=re.sub(r'(<nav id="mobile-nav".*?)<a href="/membership/">Join The Sphere.*?</a>(.*?</nav>)',r'\1\2',s,count=1,flags=re.S)
   s=re.sub(r'<div class="intro-end".*?</div>','',s,flags=re.S)
   s=re.sub(r'<figcaption>A LITTLE ROOM TO SIMPLY BE</figcaption>','',s)
   s=s.replace('<span>PEACE. PURPOSE. CONNECTION.</span>','')
