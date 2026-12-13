@@ -1,0 +1,27 @@
+# Checks the site's packages for known security problems.
+# Runs on every push, on pull requests, and every Monday, so a newly
+# published advisory against an installed package shows up as a failed check.
+name: npm audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm audit
+      - run: npm test
