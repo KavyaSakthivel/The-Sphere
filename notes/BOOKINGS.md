@@ -43,7 +43,7 @@ Those sales are simply not reported to Meta.
 ## Payment Page sales (26 November 2026)
 
 Since 26 November the Carnival dialog sends guests to the club's Razorpay Payment Page
-(`pages.razorpay.com/thesphere`), where Razorpay asks for name, email and phone. Those sales are reported too:
+(`pages.razorpay.com/metasphere`), where Razorpay asks for name, email and phone. Those sales are reported too:
 
 ```
 guest pays on the Payment Page ──payment.captured / order.paid (signed)──▶ backend/ ──Purchase (CAPI)──▶ Meta
@@ -75,7 +75,7 @@ guest pays on the Payment Page ──payment.captured / order.paid (signed)─�
 3. **Consent: tick box (chosen 26 November 2026).** The club adds an optional field to the Razorpay page
    (a tick box, or a Yes/No dropdown left on No if Razorpay offers no tick box) and updates Terms clause 9,
    with wording the client approves. Then read the field's key from the live page
-   (`window.data.payment_link.settings.udf_schema` on pages.razorpay.com/thesphere) and put it in
+   (`window.data.payment_link.settings.udf_schema` on pages.razorpay.com/metasphere) and put it in
    `payment_page.consent_field`. `meta_sharing` stays `"off"`. The site's own Terms page (`TERMS` in
    `scripts/build_event.py`) repeats clause 9 word for word, so it changes with it.
    Done 26 November 2026: the Razorpay page has an optional Yes/No dropdown, key

@@ -661,7 +661,7 @@ test('test mode: one switch uses the test keys, keeps the live ones, and accepts
 });
 
 // ---------------------------------------------------------------- Payment Page sales
-const PAGE = 'pl_Tlh7aAMTEeEA0P';
+const PAGE = require('../../data/event.json').payment_page.razorpay_page_id; // the live Payment Page
 function pageEvent({ type = 'payment.captured', id = 'pay_Page0000000001', amount = 3 * 289900, where = 'order_notes', notes = {}, status = 'captured' } = {}) {
   const payment = { id, entity: 'payment', amount, currency: 'INR', status, order_id: 'order_P1', email: 'Asha.Raman@Example.com',
     contact: '+919843100000', created_at: Math.floor(NOW / 1000), notes: { name: 'Asha  Devi Raman', email: 'asha.raman@example.com', phone: '9843100000', ...notes } };

@@ -55,10 +55,10 @@ The page picks its mode from `data/event.json`:
 
 ## Payment Page mode (26 November 2026)
 
-At the client's request the dialog now sends guests to `https://pages.razorpay.com/thesphere` instead of a
+At the client's request the dialog now sends guests to `https://pages.razorpay.com/metasphere` instead of a
 per-booking link. Notes:
 
-- Use the `pages.razorpay.com` address: the `rzp.io/rzp/thesphere` short link drops `?ticket_cost=N`.
+- Use the `pages.razorpay.com` address: the `rzp.io/rzp/metasphere` short link drops `?ticket_cost=N`.
 - `ticket_cost` is Razorpay's name for the page's "Ticket Cost" item. If the item is renamed, update
   `payment_page.quantity_param` or guests arrive with 1 ticket.
 - **Meta:** the server reports Payment Page sales from Razorpay's payment notice, with hashed email, phone
