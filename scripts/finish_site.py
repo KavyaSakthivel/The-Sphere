@@ -83,7 +83,10 @@ def build():
    s=s.replace(INSTAGRAM,INSTAGRAM+CONTACT,1)
   # The legal owner named on the payment page, and the Terms & Conditions, in every footer.
   if 'Wellness Foundation</span>' not in s:
-   s=s.replace('The Sphere</span><span>PEACE. PURPOSE. CONNECTION.</span>','The Sphere Wellness Foundation</span><a href="/terms/">Terms &amp; Conditions</a>',1)
+   # The terms are the event's own, so their footer link goes when the event is retired.
+   from build_event import load as load_event
+   terms='<a href="/terms/">Terms &amp; Conditions</a>' if load_event() else ''
+   s=s.replace('The Sphere</span><span>PEACE. PURPOSE. CONNECTION.</span>','The Sphere Wellness Foundation</span>'+terms,1)
   # The footer names the page as the navigation does.
   s=re.sub(r'(<footer>.*?)>Our philosophy<',r'\1>Our story<',s,count=1,flags=re.S)
   # Every "Join The Sphere" call to action opens the Membership page, which explains the offer and holds
@@ -122,7 +125,8 @@ def build():
   # Hide unavailable booking actions while retaining existing booking-open copy.
   if 'carnival' in page.parts:
    from build_event import load
-   if load()['mode']=='soon':
+   ev=load()
+   if ev and ev['mode']=='soon':
     s=re.sub(r'<p data-book>.*?</p>','',s,flags=re.S)
     s=re.sub(r'<a[^>]*data-book[^>]*>.*?</a>','',s,flags=re.S)
   def logo(m):

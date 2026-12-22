@@ -1,11 +1,12 @@
-"""Build the one-off event page from data/event.json, and retire it cleanly once that file is gone.
+"""Build the one-off event page from data/event.json, and retire it cleanly once that file says "retired": true.
 
 All visible copy is the client's own, taken word for word from preview.html and, for the 2026 agenda, from
 TheSphere_All Page new.pdf (the updated carnival information). Do not add facts here
 that the client has not supplied.
 
 Everything the event adds lives in dist/<slug>/ plus a few marked hooks on the home page, so removing
-the event is: delete data/event.json, run build_site.py, deploy. The old URL then redirects home.
+the event is: set "retired": true in data/event.json, run build_site.py, deploy. The old URLs then redirect home.
+Keep the file itself: the booking server reads it to recognise the event's payments.
 """
 from pathlib import Path
 from html import escape
@@ -24,6 +25,8 @@ def load():
  if not SOURCE.exists():
   return None
  ev = json.loads(SOURCE.read_text())
+ if ev.get('retired'):
+  return None
  ev['start_at'] = datetime.fromisoformat(ev['start'])
  ev['end_at'] = datetime.fromisoformat(ev['end'])
  ev['path'] = '/'+ev['slug']+'/'
@@ -670,6 +673,9 @@ def retire(folder):
  (folder/'index.html').write_text('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
   '<meta http-equiv="refresh" content="0;url=/"><title>The Sphere</title><meta name="robots" content="noindex,follow"></head>'
   '<body><a href="/">Enter The Sphere</a></body></html>')
+ # Razorpay's payment page sends guests back to /<slug>/booked/, so that address must not break either.
+ (folder/'booked').mkdir()
+ (folder/'booked'/'index.html').write_text((folder/'index.html').read_text())
  # The carnival's Terms & Conditions go with it.
  terms = folder.parent/'terms'
  if terms.exists():

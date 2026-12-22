@@ -168,8 +168,9 @@ landing page and can be dismissed. A seasonal Carnival link is present in deskto
 navigation, expires at the same time, and points to `/carnival/`. No permanent homepage event
 section is present.
 
-Nothing is required on the night. When convenient: delete `data/event.json`, run
-`python3 scripts/build_site.py`, deploy. `/carnival/` becomes a redirect to the homepage so links
+**Retired on 22 December 2026.** `"retired": true` in `data/event.json`, then `python3 scripts/build_site.py`,
+then deploy. Keep `data/event.json`: the booking server reads it to recognise carnival payments.
+`/carnival/`, `/carnival/booked/` and `/terms/` become a redirect to the homepage so links
 shared on WhatsApp and Instagram still land somewhere; the homepage mentions and sitemap entry are
 gone. `templates/event/` can stay as the starting point for the next event.
 

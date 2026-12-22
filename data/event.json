@@ -1,4 +1,6 @@
 {
+  "retired": true,
+  "_retired_note": "The carnival is over (client request, 22 December 2026): the site is built without it and its old addresses go to the homepage. Keep this file: the booking server (backend/) reads it to recognise carnival payments.",
   "slug": "carnival",
   "name": "The Sphere Wellness Carnival",
   "tagline": "A celebration of wellness, connection and conscious living.",

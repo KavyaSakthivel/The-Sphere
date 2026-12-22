@@ -2,8 +2,6 @@
   {
     "source": "THE SPHERE",
     "pages": [
-      "carnival/booked/index.html",
-      "carnival/index.html",
       "experiences/index.html",
       "index.html",
       "journal/beyond-the-checklist/index.html",
@@ -14,7 +12,6 @@
       "membership/index.html",
       "membership/welcome/index.html",
       "philosophy/index.html",
-      "terms/index.html",
       "thank-you/index.html"
     ]
   },
@@ -59,7 +56,6 @@
   {
     "source": "To connect.",
     "pages": [
-      "carnival/index.html",
       "index.html",
       "membership/index.html"
     ]
@@ -568,7 +564,6 @@
   {
     "source": "The modern woman",
     "pages": [
-      "carnival/index.html",
       "index.html",
       "journal/beyond-the-checklist/index.html",
       "journal/the-art-of-slowing-down/index.html",
@@ -637,7 +632,6 @@
   {
     "source": "Come as you are.",
     "pages": [
-      "carnival/index.html",
       "journal/the-modern-woman/index.html",
       "membership/index.html",
       "philosophy/index.html"

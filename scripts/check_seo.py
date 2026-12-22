@@ -32,6 +32,11 @@ class Page(HTMLParser):
  def read(self,path):self.path=path;self.feed(path.read_text());return self
 paths=['/']+['/journal/'+e['slug']+'/' for e in entries]
 event=json.loads((ROOT/'data/event.json').read_text()) if (ROOT/'data/event.json').exists() else None
+if event and event.get('retired'):
+ for old in [event['slug'],event['slug']+'/booked','terms']:
+  html=(DIST/old/'index.html').read_text()
+  assert 'url=/"' in html and 'noindex' in html,old+' should redirect home'
+ event=None
 event_path='/'+event['slug']+'/' if event else None
 titles=set();descriptions=set()
 for route in paths:
